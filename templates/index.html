@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gossify — Real-Time Chat</title>
+    <link rel="stylesheet" href="/static/css/gossify.css?v=12">
+</head>
+
+<body>
+    <!-- ================= AUTH SCREEN ================= -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <div class="logo-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Gossify</h1>
+                    <span>FastAPI &bull; WebSockets &bull; PostgreSQL</span>
+                </div>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLogin" type="button">Sign In</button>
+                <button class="auth-tab" id="tabRegister" type="button">Create Account</button>
+            </div>
+
+            <div class="auth-error hidden" id="authError"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="field">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" placeholder="basit or sumaiya" required>
+                </div>
+                <div class="field">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="primary-btn">Sign In to Gossify</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="hidden">
+                <div class="field">
+                    <label for="regFullName">Full Name</label>
+                    <input type="text" id="regFullName" placeholder="Your full name" required>
+                </div>
+                <div class="field">
+                    <label for="regUsername">Username</label>
+                    <input type="text" id="regUsername" placeholder="unique username" required>
+                </div>
+                <div class="field">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" placeholder="you@example.com" required>
+                </div>
+                <div class="field">
+                    <label for="regPassword">Password (min 6 chars)</label>
+                    <input type="password" id="regPassword" minlength="6" placeholder="Create password" required>
+                </div>
+                <button type="submit" class="primary-btn">Create Account</button>
+            </form>
+
+            <div class="demo-hint">
+                Test accounts ready:<br>
+                <code>basit</code> / <code>Basit@123</code> &nbsp;&bull;&nbsp;
+                <code>sumaiya</code> / <code>Sumaiya@123</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CHAT WORKSPACE ================= -->
+    <div class="chat-app hidden" id="chatApp">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <header class="sidebar-header">
+                <div class="me-info">
+                    <div class="avatar sm" id="meAvatar">B</div>
+                    <div class="me-text">
+                        <strong id="meName">User</strong>
+                        <small id="wsState">Connecting...</small>
+                    </div>
+                </div>
+                <div class="profile-menu-wrap">
+                    <button class="icon-btn profile-trigger" id="profileBtn" title="Menu" type="button" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="5" r="2"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <circle cx="12" cy="19" r="2"/>
+                        </svg>
+                    </button>
+
+                    <div class="profile-dropdown hidden" id="profileDropdown">
+                        <button class="dropdown-item" id="openSettingsBtn" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                            Settings
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="sidebar-search">
+                <input type="text" id="contactSearch" placeholder="Search contacts...">
+            </div>
+
+            <div class="contact-list" id="contactList"></div>
+
+            <!-- ================= TELEGRAM/WHATSAPP STYLE SETTINGS DRAWER ================= -->
+            <div class="settings-drawer hidden" id="settingsDrawer">
+                <header class="settings-header">
+                    <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Back">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12"/>
+                            <polyline points="12 19 5 12 12 5"/>
+                        </svg>
+                    </button>
+                    <h2 id="settingsTitle">Settings</h2>
+                </header>
+
+                <!-- Main Settings View -->
+                <div class="settings-scroll" id="settingsMainView">
+                    <div class="settings-profile-hero" id="settingsEditProfileTile">
+                        <div class="avatar xl" id="settingsAvatar">B</div>
+                        <div class="settings-profile-info">
+                            <strong id="settingsFullName">User</strong>
+                            <span id="settingsUsername">@user</span>
+                            <small id="settingsEmail">user@example.com</small>
+                        </div>
+                        <span class="settings-edit-hint" title="Edit Profile">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                        </span>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-label">Account</div>
+
+                        <button type="button" class="settings-row" id="rowEditProfile">
+                            <span class="s-icon s-blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M20 21a8 8 0 0 0-16 0"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Edit Profile</strong>
+                                <small>Name, username &amp; email</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+
+                        <button type="button" class="settings-row" id="rowChangePassword">
+                            <span class="s-icon s-amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Change Password</strong>
+                                <small>Update login credentials</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+
+                        <button type="button" class="settings-row" id="rowPrivacy">
+                            <span class="s-icon s-emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Privacy &amp; Security</strong>
+                                <small>Read receipts &amp; last seen</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-label">Chats &amp; Appearance</div>
+
+                        <div class="settings-row static">
+                            <span class="s-icon s-violet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Theme</strong>
+                                <small>Switch chat appearance</small>
+                            </span>
+                            <select id="settingTheme" class="s-select">
+                                <option value="dark">Obsidian Gold</option>
+                                <option value="telegram">Crimson Dark</option>
+                                <option value="light">Warm Sand</option>
+                            </select>
+                        </div>
+
+                        <div class="settings-row static">
+                            <span class="s-icon s-teal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                                    <polyline points="21 15 16 10 5 21"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Chat Wallpaper</strong>
+                                <small>Background pattern</small>
+                            </span>
+                            <select id="settingWallpaper" class="s-select">
+                                <option value="dots">Dots</option>
+                                <option value="grid">Grid</option>
+                                <option value="emerald">Warm Glow</option>
+                                <option value="solid">Solid</option>
+                            </select>
+                        </div>
+
+                        <label class="settings-row toggle-row">
+                            <span class="s-icon s-sky">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Notification Sound</strong>
+                                <small>Chime on incoming messages</small>
+                            </span>
+                            <input type="checkbox" class="s-switch" id="settingSound">
+                        </label>
+
+                        <label class="settings-row toggle-row">
+                            <span class="s-icon s-pink">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 10 4 15 9 20"/>
+                                    <path d="M20 4v7a4 4 0 0 1-4 4H4"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Enter Sends Message</strong>
+                                <small>Press Enter to send instantly</small>
+                            </span>
+                            <input type="checkbox" class="s-switch" id="settingEnterSend">
+                        </label>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-label">General</div>
+
+                        <button type="button" class="settings-row" id="rowAbout">
+                            <span class="s-icon s-slate">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="16" x2="12" y2="12"/>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>About Gossify</strong>
+                                <small>Version 1.0.0 &bull; Help &amp; Info</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+
+                        <button type="button" class="settings-row danger-row" id="rowSettingsLogout">
+                            <span class="s-icon s-red">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Sign Out</strong>
+                                <small>End this session</small>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sub View: Privacy & Security -->
+                <div class="settings-scroll hidden" id="settingsPrivacyView">
+                    <div class="settings-group">
+                        <div class="settings-group-label">Visibility</div>
+
+                        <label class="settings-row toggle-row">
+                            <span class="s-text">
+                                <strong>Show Read Receipts (✓✓)</strong>
+                                <small>Display double ticks on your sent messages</small>
+                            </span>
+                            <input type="checkbox" class="s-switch" id="settingReadReceipts">
+                        </label>
+
+                        <label class="settings-row toggle-row">
+                            <span class="s-text">
+                                <strong>Show Online Indicators</strong>
+                                <small>Display green dots &amp; online labels in chats</small>
+                            </span>
+                            <input type="checkbox" class="s-switch" id="settingShowOnline">
+                        </label>
+                    </div>
+                    <p class="settings-footnote">Preferences are saved automatically in your browser. Server-wide privacy rules can be added in V2.</p>
+                </div>
+
+                <!-- Sub View: Change Password -->
+                <div class="settings-scroll hidden" id="settingsPasswordView">
+                    <form id="changePasswordForm" class="settings-form-pad">
+                        <div class="auth-error hidden" id="changePasswordMsg"></div>
+                        <div class="field">
+                            <label for="curPassword">Current Password</label>
+                            <input type="password" id="curPassword" required>
+                        </div>
+                        <div class="field">
+                            <label for="newPassword">New Password (min 6 chars)</label>
+                            <input type="password" id="newPassword" minlength="6" required>
+                        </div>
+                        <div class="field">
+                            <label for="confirmNewPassword">Confirm New Password</label>
+                            <input type="password" id="confirmNewPassword" minlength="6" required>
+                        </div>
+                        <button type="submit" class="primary-btn" id="savePasswordBtn">Update Password</button>
+                    </form>
+                </div>
+
+                <!-- Sub View: About Gossify -->
+                <div class="settings-scroll hidden" id="settingsAboutView">
+                    <div class="about-card">
+                        <div class="logo-circle" style="margin: 0 auto 12px;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                            </svg>
+                        </div>
+                        <h3>Gossify</h3>
+                        <span class="about-version">Version 1.0.0</span>
+                        <p>A real-time messaging app inspired by WhatsApp &amp; Telegram.</p>
+                        <div class="about-meta">
+                            <div><strong>Backend</strong><span>Python &bull; FastAPI</span></div>
+                            <div><strong>Realtime</strong><span>WebSockets</span></div>
+                            <div><strong>Database</strong><span>PostgreSQL 18</span></div>
+                            <div><strong>Auth</strong><span>JWT Bearer Tokens</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Chat Pane -->
+        <main class="chat-pane">
+            <!-- Empty state -->
+            <div class="chat-empty" id="chatEmpty">
+                <div class="logo-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    </svg>
+                </div>
+                <h2>Gossify Web</h2>
+                <p>Select a contact from the left sidebar to start a live WebSocket chat stored in PostgreSQL 18.</p>
+            </div>
+
+            <!-- Active conversation -->
+            <div class="chat-active hidden" id="chatActive">
+                <header class="chat-header">
+                    <div class="peer-header">
+                        <button type="button" class="icon-btn" id="closeChatBtn" title="Close chat (Esc)" aria-label="Close chat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12"/>
+                                <polyline points="12 19 5 12 12 5"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="peer-header-btn" id="peerProfileBtn" title="Click to view contact info">
+                            <div class="avatar sm" id="peerAvatar">S</div>
+                            <div>
+                                <strong id="peerName">Contact</strong>
+                                <span class="peer-status" id="peerStatus">offline</span>
+                            </div>
+                        </button>
+                    </div>
+                    <button type="button" class="icon-btn" id="closeChatXBtn" title="Close chat (Esc)" aria-label="Close chat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </header>
+
+                <div class="messages-area" id="messagesArea"></div>
+
+                <form class="composer" id="composerForm">
+                    <div class="emoji-wrap">
+                        <button type="button" class="icon-btn emoji-btn" id="emojiBtn" title="Emojis" aria-label="Open emoji picker">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                                <line x1="15" y1="9" x2="15.01" y2="9"/>
+                            </svg>
+                        </button>
+                        <div class="emoji-picker hidden" id="emojiPicker">
+                            <div class="emoji-tabs" id="emojiTabs"></div>
+                            <div class="emoji-grid" id="emojiGrid"></div>
+                        </div>
+                    </div>
+                    <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
+                    <button type="submit" class="send-btn" aria-label="Send message">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- Right Contact Info Drawer (WhatsApp Style) -->
+        <aside class="contact-info-drawer hidden" id="contactInfoDrawer">
+            <header class="settings-header">
+                <button class="icon-btn" id="closeContactInfoBtn" type="button" aria-label="Close contact info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+                <h2>Contact Info</h2>
+            </header>
+
+            <div class="contact-info-scroll">
+                <div class="ci-hero">
+                    <div class="avatar ci-avatar" id="ciAvatar">S</div>
+                    <h3 id="ciFullName">Contact Name</h3>
+                    <span class="ci-username" id="ciUsername">@username</span>
+                    <small class="ci-status" id="ciStatus">offline</small>
+                </div>
+
+                <div class="ci-card">
+                    <div class="settings-group-label">Details</div>
+                    <div class="ci-row">
+                        <small>Email</small>
+                        <strong id="ciEmail">—</strong>
+                    </div>
+                    <div class="ci-row">
+                        <small>Last Seen</small>
+                        <strong id="ciLastSeen">—</strong>
+                    </div>
+                    <div class="ci-row">
+                        <small>Member Since</small>
+                        <strong id="ciJoined">—</strong>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div class="settings-group-label">Chat Summary</div>
+                    <div class="ci-stats">
+                        <div class="ci-stat">
+                            <strong id="ciTotalMsgs">0</strong>
+                            <small>Messages</small>
+                        </div>
+                        <div class="ci-stat">
+                            <strong id="ciChatStarted">—</strong>
+                            <small>First Message</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ci-actions">
+                    <button type="button" class="btn-ghost" id="ciCloseChatBtn">Close Chat</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ================= EDIT PROFILE MODAL ================= -->
+    <div class="modal-overlay hidden" id="editProfileModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Edit Profile</h3>
+                <button type="button" class="icon-btn" id="closeEditProfileBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="profile-edit-preview">
+                <div class="avatar lg" id="editPreviewAvatar">B</div>
+                <div>
+                    <strong id="editPreviewName">User</strong>
+                    <small>Changes save directly to PostgreSQL</small>
+                </div>
+            </div>
+
+            <div class="auth-error hidden" id="editProfileMsg"></div>
+
+            <form id="editProfileForm">
+                <div class="field">
+                    <label for="editFullName">Full Name</label>
+                    <input type="text" id="editFullName" required>
+                </div>
+                <div class="field">
+                    <label for="editUsername">Username</label>
+                    <input type="text" id="editUsername" required>
+                </div>
+                <div class="field">
+                    <label for="editEmail">Email</label>
+                    <input type="email" id="editEmail" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="cancelEditProfileBtn">Cancel</button>
+                    <button type="submit" class="btn-accent" id="saveProfileBtn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= SIGN OUT CONFIRMATION MODAL ================= -->
+    <div class="modal-overlay hidden" id="logoutModal">
+        <div class="modal-box modal-confirm">
+            <div class="confirm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+            </div>
+            <h3>Sign out of Gossify?</h3>
+            <p>You will disconnect from live chat and need to sign in again.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" id="cancelLogoutBtn">Cancel</button>
+                <button type="button" class="btn-danger-solid" id="confirmLogoutBtn">Yes, Sign Out</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE MESSAGE CONFIRMATION MODAL ================= -->
+    <div class="modal-overlay hidden" id="deleteMsgModal">
+        <div class="modal-box modal-confirm">
+            <div class="confirm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/>
+                    <path d="M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </div>
+            <h3>Delete message?</h3>
+            <p id="deleteMsgPreview">This will delete the message for everyone in this chat.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" id="cancelDeleteMsgBtn">Cancel</button>
+                <button type="button" class="btn-danger-solid" id="confirmDeleteMsgBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/gossify.js?v=12"></script>
+</body>
+
+</html>
