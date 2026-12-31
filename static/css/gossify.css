@@ -3,25 +3,27 @@
    ========================================================= */
 
 :root {
-    --bg-app: #121110;
-    --bg-panel: #1b1917;
-    --bg-panel-2: #26221f;
-    --bg-hover: #332d28;
-    --bg-active: #3d352d;
-    --bg-chat: #121110;
-    --bubble-in: #26221f;
-    --bubble-out: #8f4712;
-    --accent: #f59e0b;
-    --accent-hover: #fbbf24;
-    --text: #f7f3ed;
-    --text-muted: #a89f93;
-    --border: #332d27;
+    /* Graphite Minimal — crisp neutral monochrome (no blue, no green, no violet, no orange!) */
+    --bg-app: #0c0c0d;
+    --bg-panel: #141416;
+    --bg-panel-2: #1c1c1f;
+    --bg-hover: #27272a;
+    --bg-active: #2e2e32;
+    --bg-chat: #0f0f11;
+    --bubble-in: #222226;
+    --bubble-out: #3a3a40;
+    --accent: #f4f4f5;
+    --accent-hover: #e4e4e7;
+    --accent-fg: #09090b;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
     --danger: #f43f5e;
-    --online: #fb923c;
-    --unread-bg: #f59e0b;
-    --unread-fg: #181006;
-    --logo-grad: linear-gradient(135deg, #f59e0b, #ea580c);
-    --avatar-grad: linear-gradient(135deg, #d97706, #c2410c);
+    --online: #e4e4e7;
+    --unread-bg: #f43f5e;
+    --unread-fg: #ffffff;
+    --logo-grad: linear-gradient(135deg, #f4f4f5, #a1a1aa);
+    --avatar-grad: linear-gradient(135deg, #52525b, #27272a);
 }
 
 *, *::before, *::after {
@@ -42,6 +44,24 @@ html, body {
     display: none !important;
 }
 
+/* Prevent login screen flash on reload when session already exists */
+html.has-session #authScreen {
+    display: none !important;
+}
+html.has-session #chatApp {
+    display: grid !important;
+}
+html[data-theme="light"],
+html[data-theme="light"] body {
+    background: #f4f4f5;
+    color: #18181b;
+}
+html[data-theme="telegram"],
+html[data-theme="telegram"] body {
+    background: #121011;
+    color: #faf6f7;
+}
+
 /* =========================================================
    Auth Screen (Login / Register)
    ========================================================= */
@@ -52,8 +72,8 @@ html, body {
     place-items: center;
     padding: 20px;
     background:
-        radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.2), transparent 42%),
-        radial-gradient(circle at 85% 85%, rgba(234, 88, 12, 0.18), transparent 42%),
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(244, 63, 94, 0.06), transparent 42%),
         var(--bg-app);
 }
 
@@ -81,7 +101,7 @@ html, body {
     background: var(--logo-grad);
     display: grid;
     place-items: center;
-    color: #fff;
+    color: var(--accent-fg);
     flex-shrink: 0;
 }
 
@@ -172,17 +192,17 @@ html, body {
     border: none;
     border-radius: 10px;
     padding: 12px;
-    background: var(--logo-grad);
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-fg);
     font-size: 14.5px;
     font-weight: 700;
     cursor: pointer;
     margin-top: 6px;
-    transition: opacity 0.15s, transform 0.1s;
+    transition: background 0.15s, opacity 0.15s, transform 0.1s;
 }
 
 .primary-btn:hover {
-    opacity: 0.92;
+    background: var(--accent-hover);
 }
 
 .demo-hint {
@@ -196,10 +216,129 @@ html, body {
 }
 
 .demo-hint code {
-    color: var(--accent-hover);
-    background: rgba(245, 158, 11, 0.14);
+    color: var(--text);
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
     padding: 1px 6px;
     border-radius: 5px;
+}
+
+/* Password / OTP Login Switcher */
+.login-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.mode-tab {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.mode-tab:hover {
+    color: var(--text);
+    background: var(--bg-panel-2);
+}
+
+.mode-tab.active {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.otp-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.otp-input-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.send-otp-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 0 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.send-otp-btn:hover {
+    border-color: var(--accent);
+}
+
+.send-otp-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.otp-dev-banner {
+    background: var(--bg-panel-2);
+    border: 1px dashed var(--text-muted);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.otp-dev-banner strong {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+    display: inline-block;
+    margin: 0 4px;
+    color: var(--text);
+}
+
+.otp-code-input {
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 20px !important;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+}
+
+.otp-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: -4px 2px 10px;
+}
+
+.resend-otp-link {
+    border: none;
+    background: transparent;
+    color: var(--accent-hover);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+}
+
+.resend-otp-link:hover {
+    text-decoration: underline;
 }
 
 /* =========================================================
@@ -575,12 +714,12 @@ html, body {
 }
 
 .btn-accent {
-    background: var(--logo-grad);
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-fg);
 }
 
 .btn-accent:hover {
-    opacity: 0.92;
+    background: var(--accent-hover);
 }
 
 .btn-danger-solid {
@@ -593,9 +732,9 @@ html, body {
 }
 
 .auth-error.is-success {
-    background: rgba(245, 158, 11, 0.15);
-    border-color: rgba(245, 158, 11, 0.45);
-    color: #fde68a;
+    background: var(--bg-panel-2);
+    border-color: var(--text-muted);
+    color: var(--text);
 }
 
 /* =========================================================
@@ -883,8 +1022,8 @@ html, body {
     margin: 6px 0 12px;
     font-size: 11.5px;
     font-weight: 700;
-    color: var(--accent-hover);
-    background: rgba(245, 158, 11, 0.15);
+    color: var(--text);
+    background: var(--bg-hover);
     padding: 3px 10px;
     border-radius: 999px;
 }
@@ -914,53 +1053,63 @@ html, body {
     color: var(--text-muted);
 }
 
-/* Themes (No blue, no green, no violet!) */
+/* Themes — Clean, calm, modern (no blue, no green, no violet, no loud orange!) */
 body[data-theme="telegram"] {
-    /* Crimson Dark */
-    --bg-app: #140d0f;
-    --bg-panel: #1e1316;
-    --bg-panel-2: #2a1b1f;
-    --bg-hover: #382429;
-    --bg-active: #472830;
-    --bg-chat: #140d0f;
-    --bubble-in: #2a1b1f;
-    --bubble-out: #881337;
-    --accent: #f43f5e;
-    --accent-hover: #fb7185;
-    --text: #fff1f2;
-    --text-muted: #ba9da4;
-    --border: #3a2329;
-    --online: #fbbf24;
+    /* Charcoal Rose — subtle dark + soft rose accent */
+    --bg-app: #121011;
+    --bg-panel: #191617;
+    --bg-panel-2: #221d1f;
+    --bg-hover: #2d2629;
+    --bg-active: #382a30;
+    --bg-chat: #121011;
+    --bubble-in: #221d1f;
+    --bubble-out: #6b2436;
+    --accent: #fb7185;
+    --accent-hover: #fda4af;
+    --accent-fg: #18080c;
+    --text: #faf6f7;
+    --text-muted: #a6989c;
+    --border: #2e2629;
+    --online: #fb7185;
     --unread-bg: #f43f5e;
     --unread-fg: #ffffff;
-    --logo-grad: linear-gradient(135deg, #f43f5e, #ea580c);
-    --avatar-grad: linear-gradient(135deg, #e11d48, #f97316);
+    --logo-grad: linear-gradient(135deg, #fb7185, #e11d48);
+    --avatar-grad: linear-gradient(135deg, #be123c, #9f1239);
 }
 
 body[data-theme="light"] {
-    /* Warm Sand Light */
-    --bg-app: #f6f1ea;
+    /* Clean Light (Notion / iMessage crisp white) */
+    --bg-app: #f4f4f5;
     --bg-panel: #ffffff;
-    --bg-panel-2: #faf6f0;
-    --bg-hover: #efe7dc;
-    --bg-active: #f2e1cc;
-    --bg-chat: #f6f1ea;
+    --bg-panel-2: #f4f4f5;
+    --bg-hover: #e4e4e7;
+    --bg-active: #e4e4e7;
+    --bg-chat: #f7f7f8;
     --bubble-in: #ffffff;
-    --bubble-out: #fde6cc;
-    --accent: #c2410c;
-    --accent-hover: #9a3412;
-    --text: #23180f;
-    --text-muted: #786655;
-    --border: #e5d8c8;
-    --online: #ea580c;
-    --unread-bg: #c2410c;
+    --bubble-out: #18181b;
+    --accent: #18181b;
+    --accent-hover: #27272a;
+    --accent-fg: #ffffff;
+    --text: #18181b;
+    --text-muted: #71717a;
+    --border: #e4e4e7;
+    --online: #f43f5e;
+    --unread-bg: #f43f5e;
     --unread-fg: #ffffff;
-    --logo-grad: linear-gradient(135deg, #ea580c, #d97706);
-    --avatar-grad: linear-gradient(135deg, #d97706, #b45309);
+    --logo-grad: linear-gradient(135deg, #18181b, #52525b);
+    --avatar-grad: linear-gradient(135deg, #3f3f46, #18181b);
 }
 
-body[data-theme="light"] .msg-meta {
-    color: rgba(35, 24, 15, 0.56);
+body[data-theme="light"] .msg-row.out .msg-bubble {
+    color: #fafafa;
+}
+
+body[data-theme="light"] .msg-row.out .msg-meta {
+    color: rgba(250, 250, 250, 0.72);
+}
+
+body[data-theme="light"] .msg-row.in .msg-meta {
+    color: rgba(24, 24, 27, 0.55);
 }
 
 body[data-theme="light"] .composer input {
@@ -969,20 +1118,20 @@ body[data-theme="light"] .composer input {
 
 body[data-theme="light"] .profile-dropdown {
     background: #ffffff;
-    border-color: #e5d8c8;
+    border-color: #e4e4e7;
 }
 
 /* Chat Wallpapers */
 body[data-wallpaper="grid"] .chat-pane {
     background-image:
-        linear-gradient(rgba(168, 159, 147, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(168, 159, 147, 0.08) 1px, transparent 1px);
+        linear-gradient(rgba(161, 161, 170, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(161, 161, 170, 0.08) 1px, transparent 1px);
     background-size: 28px 28px;
 }
 
 body[data-wallpaper="emerald"] .chat-pane {
-    background-image: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.14), transparent 45%),
-                      radial-gradient(circle at 80% 80%, rgba(234, 88, 12, 0.13), transparent 50%);
+    background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05), transparent 45%),
+                      radial-gradient(circle at 80% 80%, rgba(244, 63, 94, 0.07), transparent 50%);
     background-size: auto;
 }
 
@@ -1089,6 +1238,28 @@ body[data-theme="light"] .emoji-picker {
 .emoji-item:hover {
     background: var(--bg-hover);
     transform: scale(1.15);
+}
+
+.edit-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.edit-input-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.edit-emoji-picker {
+    bottom: auto;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 310px;
+}
+
+#editMsgModal .modal-box {
+    overflow: visible;
 }
 
 /* =========================================================
@@ -1357,6 +1528,12 @@ body[data-theme="light"] .emoji-picker {
     color: var(--online);
 }
 
+.draft-label {
+    color: var(--danger);
+    font-weight: 700;
+    margin-right: 2px;
+}
+
 .contact-bottom {
     display: flex;
     align-items: center;
@@ -1394,7 +1571,7 @@ body[data-theme="light"] .emoji-picker {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.38);
+    box-shadow: 0 2px 8px rgba(244, 63, 94, 0.35);
     animation: badgePop 0.16s ease-out;
 }
 
@@ -1537,15 +1714,29 @@ body[data-theme="light"] .emoji-picker {
     border-top-right-radius: 2px;
 }
 
-/* Delete button on own sent messages (hover reveal) */
+/* Action buttons on own sent messages (hover reveal: Edit + Delete) */
 .msg-row.out {
     align-items: center;
     gap: 6px;
 }
 
-.msg-del-btn {
+.msg-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     opacity: 0;
     pointer-events: none;
+    transition: opacity 0.14s;
+    flex-shrink: 0;
+}
+
+.msg-row.out:hover .msg-actions,
+.msg-actions:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.msg-act-btn {
     border: none;
     background: var(--bg-panel-2);
     color: var(--text-muted);
@@ -1556,24 +1747,51 @@ body[data-theme="light"] .emoji-picker {
     place-items: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: opacity 0.14s, background 0.14s, color 0.14s, transform 0.14s;
+    transition: background 0.14s, color 0.14s, transform 0.14s;
 }
 
-.msg-del-btn svg {
+.msg-act-btn svg {
     width: 14px;
     height: 14px;
 }
 
-.msg-row.out:hover .msg-del-btn,
-.msg-del-btn:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
+.msg-act-btn.edit:hover {
+    background: rgba(245, 158, 11, 0.22);
+    color: var(--accent-hover);
+    transform: scale(1.06);
 }
 
-.msg-del-btn:hover {
-    background: rgba(241, 92, 109, 0.2);
-    color: #ff8a96;
+.msg-act-btn.delete:hover {
+    background: rgba(244, 63, 94, 0.22);
+    color: #fda4af;
     transform: scale(1.06);
+}
+
+.msg-edited-tag {
+    font-style: italic;
+    font-size: 10px;
+    opacity: 0.78;
+    margin-right: 4px;
+}
+
+.msg-tick {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-left: 2px;
+}
+
+.msg-tick.sent {
+    opacity: 0.65;
+}
+
+.msg-tick.delivered {
+    opacity: 0.82;
+}
+
+.msg-tick.read {
+    color: #fb7185;
+    opacity: 1;
 }
 
 .msg-row.removing {
@@ -1638,17 +1856,17 @@ body[data-theme="light"] .emoji-picker {
     height: 44px;
     border-radius: 50%;
     border: none;
-    background: var(--logo-grad);
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-fg);
     display: grid;
     place-items: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: opacity 0.15s, transform 0.1s;
+    transition: background 0.15s, transform 0.1s;
 }
 
 .send-btn:hover {
-    opacity: 0.92;
+    background: var(--accent-hover);
 }
 
 .send-btn:active {

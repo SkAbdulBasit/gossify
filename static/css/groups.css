@@ -1,0 +1,298 @@
+/* =========================================================
+   Gossify — Advanced Group Chats Module Styles
+   File: static/css/groups.css
+   Matches Graphite Minimal, Charcoal Rose & Clean Light themes
+   ========================================================= */
+
+.avatar.group-avatar {
+    background: var(--bg-active);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.avatar.group-avatar svg {
+    width: 20px;
+    height: 20px;
+}
+
+.ci-avatar.group-avatar svg {
+    width: 42px;
+    height: 42px;
+}
+
+.group-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: var(--text-muted);
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.msg-sender-name {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 3px;
+}
+
+body[data-theme="dark"] .msg-row.in .msg-sender-name {
+    color: #fb7185;
+}
+
+body[data-theme="light"] .msg-row.in .msg-sender-name {
+    color: #be123c;
+}
+
+/* Composer lock banner (when "Only admins can send messages" is ON) */
+.composer-locked {
+    padding: 13px 18px;
+    background: var(--bg-panel-2);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+/* Multi-select Member Picker List (Create Group & Add Members modals) */
+.member-picker-search {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel-2);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 8px;
+}
+
+.member-picker-search:focus {
+    border-color: var(--accent);
+}
+
+.member-picker-list {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-panel-2);
+}
+
+.member-pick-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+    transition: background 0.12s;
+}
+
+.member-pick-row:last-child {
+    border-bottom: none;
+}
+
+.member-pick-row:hover {
+    background: var(--bg-hover);
+}
+
+.member-pick-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.member-pick-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.member-pick-meta strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--text);
+}
+
+.member-pick-meta small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.picked-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+/* Group Info Drawer extras */
+.gi-invite-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px 12px;
+}
+
+.gi-invite-code {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg-panel);
+    border: 1px dashed var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-align: center;
+    letter-spacing: 0.08em;
+}
+
+.gi-copy-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.14s;
+}
+
+.gi-copy-btn:hover {
+    border-color: var(--accent);
+}
+
+.gi-member-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.gi-member-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.gi-member-meta strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gi-member-meta small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.role-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    color: var(--text);
+    margin-left: 5px;
+}
+
+.gi-member-actions {
+    display: inline-flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.gi-mini-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s, color 0.12s;
+}
+
+.gi-mini-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.gi-mini-btn.danger:hover {
+    background: rgba(244, 63, 94, 0.18);
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.4);
+}
+
+.gi-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px 4px;
+}
+
+.gi-section-head .settings-group-label {
+    padding: 0;
+}
+
+.gi-add-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.gi-add-btn:hover {
+    border-color: var(--accent);
+}
+
+.gi-admin-edit-row {
+    padding: 8px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gi-admin-edit-row input,
+.gi-admin-edit-row textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    resize: vertical;
+}
+
+.gi-admin-edit-row input:focus,
+.gi-admin-edit-row textarea:focus {
+    border-color: var(--accent);
+}

@@ -4,8 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#141416">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Gossify">
     <title>Gossify — Real-Time Chat</title>
-    <link rel="stylesheet" href="/static/css/gossify.css?v=12">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/static/icons/gossify-icon.svg">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/css/gossify.css?v=19">
+    <link rel="stylesheet" href="/static/css/contacts.css?v=5">
+    <link rel="stylesheet" href="/static/css/groups.css?v=1">
+    <link rel="stylesheet" href="/static/css/scheduled.css?v=3">
+    <script>
+        try {
+            if (sessionStorage.getItem("gossify_token") && sessionStorage.getItem("gossify_user")) {
+                document.documentElement.classList.add("has-session");
+            }
+            var _gp = JSON.parse(localStorage.getItem("gossify_prefs") || "{}");
+            if (_gp.theme) document.documentElement.dataset.theme = _gp.theme;
+            if (_gp.wallpaper) document.documentElement.dataset.wallpaper = _gp.wallpaper;
+        } catch (e) { }
+    </script>
 </head>
 
 <body>
@@ -14,8 +33,10 @@
         <div class="auth-card">
             <div class="auth-logo">
                 <div class="logo-circle">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path
+                            d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                     </svg>
                 </div>
                 <div>
@@ -31,18 +52,52 @@
 
             <div class="auth-error hidden" id="authError"></div>
 
-            <!-- Login Form -->
-            <form id="loginForm">
-                <div class="field">
-                    <label for="loginUsername">Username</label>
-                    <input type="text" id="loginUsername" placeholder="basit or sumaiya" required>
+            <!-- Login Form (Password OR OTP) -->
+            <div id="loginPanel">
+                <div class="login-mode-tabs">
+                    <button type="button" class="mode-tab active" id="modePasswordBtn">Password</button>
+                    <button type="button" class="mode-tab" id="modeOtpBtn">OTP Login</button>
                 </div>
-                <div class="field">
-                    <label for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" placeholder="Enter password" required>
-                </div>
-                <button type="submit" class="primary-btn">Sign In to Gossify</button>
-            </form>
+
+                <!-- Password Login -->
+                <form id="loginForm">
+                    <div class="field">
+                        <label for="loginUsername">Username or Mobile Number</label>
+                        <input type="text" id="loginUsername" placeholder="basit or 9000000001" required>
+                    </div>
+                    <div class="field">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="primary-btn">Sign In with Password</button>
+                </form>
+
+                <!-- OTP Login -->
+                <form id="otpForm" class="hidden">
+                    <div class="field">
+                        <label for="otpIdentifier">Mobile Number or Username</label>
+                        <div class="otp-input-row">
+                            <input type="text" id="otpIdentifier" placeholder="9000000001 or basit" required>
+                            <button type="button" class="send-otp-btn" id="sendOtpBtn">Send OTP</button>
+                        </div>
+                    </div>
+
+                    <div class="otp-dev-banner hidden" id="otpDevBanner"></div>
+
+                    <div id="otpVerifySection" class="hidden">
+                        <div class="field">
+                            <label for="otpCodeInput">Enter 6-Digit OTP</label>
+                            <input type="text" id="otpCodeInput" inputmode="numeric" maxlength="6" placeholder="••••••"
+                                class="otp-code-input" autocomplete="one-time-code">
+                        </div>
+                        <div class="otp-meta-row">
+                            <span id="otpTimerText">Expires in 05:00</span>
+                            <button type="button" class="resend-otp-link" id="resendOtpBtn">Resend OTP</button>
+                        </div>
+                        <button type="submit" class="primary-btn" id="verifyOtpBtn">Verify &amp; Sign In</button>
+                    </div>
+                </form>
+            </div>
 
             <!-- Register Form -->
             <form id="registerForm" class="hidden">
@@ -53,6 +108,11 @@
                 <div class="field">
                     <label for="regUsername">Username</label>
                     <input type="text" id="regUsername" placeholder="unique username" required>
+                </div>
+                <div class="field">
+                    <label for="regMobile">Mobile Number <span style="color:#f43f5e;">*</span></label>
+                    <input type="tel" id="regMobile" placeholder="10-digit mobile number" pattern="[0-9+\-\s]{10,15}"
+                        maxlength="15" required>
                 </div>
                 <div class="field">
                     <label for="regEmail">Email</label>
@@ -67,8 +127,8 @@
 
             <div class="demo-hint">
                 Test accounts ready:<br>
-                <code>basit</code> / <code>Basit@123</code> &nbsp;&bull;&nbsp;
-                <code>sumaiya</code> / <code>Sumaiya@123</code>
+                <code>basit</code> / <code>9000000001</code> / <code>Basit@123</code><br>
+                <code>sumaiya</code> / <code>9000000002</code> / <code>Sumaiya@123</code>
             </div>
         </div>
     </div>
@@ -85,23 +145,65 @@
                         <small id="wsState">Connecting...</small>
                     </div>
                 </div>
-                <div class="profile-menu-wrap">
-                    <button class="icon-btn profile-trigger" id="profileBtn" title="Menu" type="button" aria-haspopup="true" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <circle cx="12" cy="5" r="2"/>
-                            <circle cx="12" cy="12" r="2"/>
-                            <circle cx="12" cy="19" r="2"/>
+                <div class="contacts-header-actions">
+                    <button class="icon-btn contacts-trigger" id="openContactsBtn" title="Synced Contacts" type="button"
+                        aria-label="Synced Contacts">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                         </svg>
                     </button>
-
-                    <div class="profile-dropdown hidden" id="profileDropdown">
-                        <button class="dropdown-item" id="openSettingsBtn" type="button">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="3"/>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    <div class="profile-menu-wrap">
+                        <button class="icon-btn profile-trigger" id="profileBtn" title="Menu" type="button"
+                            aria-haspopup="true" aria-expanded="false">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <circle cx="12" cy="19" r="2" />
                             </svg>
-                            Settings
                         </button>
+
+                        <div class="profile-dropdown hidden" id="profileDropdown">
+                            <button class="dropdown-item" id="openNewGroupBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <line x1="19" y1="8" x2="19" y2="14" />
+                                    <line x1="22" y1="11" x2="16" y2="11" />
+                                </svg>
+                                New Group
+                            </button>
+                            <button class="dropdown-item" id="openJoinGroupBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                </svg>
+                                Join Group
+                            </button>
+                            <button class="dropdown-item" id="openAllScheduledBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                                Scheduled Messages
+                            </button>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item" id="openSettingsBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path
+                                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                </svg>
+                                Settings
+                            </button>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -112,13 +214,24 @@
 
             <div class="contact-list" id="contactList"></div>
 
+            <!-- Floating Action Button (+ New Contact) -->
+            <button type="button" class="sidebar-fab" id="fabAddContactBtn" title="New Contact"
+                aria-label="Add new contact">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+            </button>
+
             <!-- ================= TELEGRAM/WHATSAPP STYLE SETTINGS DRAWER ================= -->
             <div class="settings-drawer hidden" id="settingsDrawer">
                 <header class="settings-header">
                     <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Back">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="19" y1="12" x2="5" y2="12"/>
-                            <polyline points="12 19 5 12 12 5"/>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12" />
+                            <polyline points="12 19 5 12 12 5" />
                         </svg>
                     </button>
                     <h2 id="settingsTitle">Settings</h2>
@@ -134,9 +247,10 @@
                             <small id="settingsEmail">user@example.com</small>
                         </div>
                         <span class="settings-edit-hint" title="Edit Profile">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                             </svg>
                         </span>
                     </div>
@@ -146,9 +260,10 @@
 
                         <button type="button" class="settings-row" id="rowEditProfile">
                             <span class="s-icon s-blue">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="8" r="4"/>
-                                    <path d="M20 21a8 8 0 0 0-16 0"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M20 21a8 8 0 0 0-16 0" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -160,9 +275,10 @@
 
                         <button type="button" class="settings-row" id="rowChangePassword">
                             <span class="s-icon s-amber">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="11" width="18" height="11" rx="2"/>
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -172,10 +288,28 @@
                             <span class="s-chevron">›</span>
                         </button>
 
+                        <button type="button" class="settings-row" id="rowSyncedContacts">
+                            <span class="s-icon s-teal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Synced Contacts</strong>
+                                <small>View &amp; re-sync all contacts</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+
                         <button type="button" class="settings-row" id="rowPrivacy">
                             <span class="s-icon s-emerald">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -191,8 +325,9 @@
 
                         <div class="settings-row static">
                             <span class="s-icon s-violet">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -200,18 +335,19 @@
                                 <small>Switch chat appearance</small>
                             </span>
                             <select id="settingTheme" class="s-select">
-                                <option value="dark">Obsidian Gold</option>
-                                <option value="telegram">Crimson Dark</option>
-                                <option value="light">Warm Sand</option>
+                                <option value="dark">Graphite Minimal</option>
+                                <option value="telegram">Charcoal Rose</option>
+                                <option value="light">Clean Light</option>
                             </select>
                         </div>
 
                         <div class="settings-row static">
                             <span class="s-icon s-teal">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
-                                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                                    <polyline points="21 15 16 10 5 21"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                    <polyline points="21 15 16 10 5 21" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -221,16 +357,17 @@
                             <select id="settingWallpaper" class="s-select">
                                 <option value="dots">Dots</option>
                                 <option value="grid">Grid</option>
-                                <option value="emerald">Warm Glow</option>
+                                <option value="emerald">Soft Glow</option>
                                 <option value="solid">Solid</option>
                             </select>
                         </div>
 
                         <label class="settings-row toggle-row">
                             <span class="s-icon s-sky">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -242,9 +379,10 @@
 
                         <label class="settings-row toggle-row">
                             <span class="s-icon s-pink">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="9 10 4 15 9 20"/>
-                                    <path d="M20 4v7a4 4 0 0 1-4 4H4"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 10 4 15 9 20" />
+                                    <path d="M20 4v7a4 4 0 0 1-4 4H4" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -258,12 +396,29 @@
                     <div class="settings-group">
                         <div class="settings-group-label">General</div>
 
+                        <button type="button" class="settings-row hidden" id="rowInstallApp">
+                            <span class="s-icon s-emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                            </span>
+                            <span class="s-text">
+                                <strong>Install Gossify App</strong>
+                                <small>Run in standalone window (no back bar)</small>
+                            </span>
+                            <span class="s-chevron">›</span>
+                        </button>
+
                         <button type="button" class="settings-row" id="rowAbout">
                             <span class="s-icon s-slate">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <line x1="12" y1="16" x2="12" y2="12"/>
-                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <line x1="12" y1="16" x2="12" y2="12" />
+                                    <line x1="12" y1="8" x2="12.01" y2="8" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -275,10 +430,11 @@
 
                         <button type="button" class="settings-row danger-row" id="rowSettingsLogout">
                             <span class="s-icon s-red">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                    <polyline points="16 17 21 12 16 7"/>
-                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                    <polyline points="16 17 21 12 16 7" />
+                                    <line x1="21" y1="12" x2="9" y2="12" />
                                 </svg>
                             </span>
                             <span class="s-text">
@@ -310,7 +466,8 @@
                             <input type="checkbox" class="s-switch" id="settingShowOnline">
                         </label>
                     </div>
-                    <p class="settings-footnote">Preferences are saved automatically in your browser. Server-wide privacy rules can be added in V2.</p>
+                    <p class="settings-footnote">Preferences are saved automatically in your browser. Server-wide
+                        privacy rules can be added in V2.</p>
                 </div>
 
                 <!-- Sub View: Change Password -->
@@ -337,8 +494,10 @@
                 <div class="settings-scroll hidden" id="settingsAboutView">
                     <div class="about-card">
                         <div class="logo-circle" style="margin: 0 auto 12px;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                             </svg>
                         </div>
                         <h3>Gossify</h3>
@@ -353,6 +512,49 @@
                     </div>
                 </div>
             </div>
+            <!-- ================= SYNCED CONTACTS DRAWER ================= -->
+            <div class="synced-contacts-drawer hidden" id="syncedContactsDrawer">
+                <header class="settings-header synced-header">
+                    <div class="synced-header-left">
+                        <button class="icon-btn" id="closeSyncedContactsBtn" type="button" aria-label="Back">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12" />
+                                <polyline points="12 19 5 12 12 5" />
+                            </svg>
+                        </button>
+                        <h2>Synced Contacts</h2>
+                    </div>
+                    <button class="icon-btn add-contact-icon-btn" id="openAddContactBtn" type="button"
+                        title="New Contact" aria-label="Add new contact">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                    </button>
+                </header>
+
+                <div class="synced-toolbar">
+                    <input type="text" id="syncedSearchInput" placeholder="Search synced contacts...">
+                    <button type="button" class="resync-btn" id="resyncContactsBtn" title="Sync again">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10" />
+                            <polyline points="1 20 1 14 7 14" />
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                        </svg>
+                        Sync
+                    </button>
+                </div>
+
+                <div class="synced-summary-bar">
+                    <strong id="syncedCountText">0 synced</strong>
+                    <span id="syncedTimeText">Not synced yet</span>
+                </div>
+
+                <div class="synced-list" id="syncedContactsList"></div>
+            </div>
         </aside>
 
         <!-- Right Chat Pane -->
@@ -360,8 +562,10 @@
             <!-- Empty state -->
             <div class="chat-empty" id="chatEmpty">
                 <div class="logo-circle">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path
+                            d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                     </svg>
                 </div>
                 <h2>Gossify Web</h2>
@@ -372,13 +576,16 @@
             <div class="chat-active hidden" id="chatActive">
                 <header class="chat-header">
                     <div class="peer-header">
-                        <button type="button" class="icon-btn" id="closeChatBtn" title="Close chat (Esc)" aria-label="Close chat">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="19" y1="12" x2="5" y2="12"/>
-                                <polyline points="12 19 5 12 12 5"/>
+                        <button type="button" class="icon-btn" id="closeChatBtn" title="Close chat (Esc)"
+                            aria-label="Close chat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12" />
+                                <polyline points="12 19 5 12 12 5" />
                             </svg>
                         </button>
-                        <button type="button" class="peer-header-btn" id="peerProfileBtn" title="Click to view contact info">
+                        <button type="button" class="peer-header-btn" id="peerProfileBtn"
+                            title="Click to view contact info">
                             <div class="avatar sm" id="peerAvatar">S</div>
                             <div>
                                 <strong id="peerName">Contact</strong>
@@ -386,24 +593,39 @@
                             </div>
                         </button>
                     </div>
-                    <button type="button" class="icon-btn" id="closeChatXBtn" title="Close chat (Esc)" aria-label="Close chat">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"/>
-                            <line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
-                    </button>
+                    <div class="chat-header-actions">
+                        <button type="button" class="sched-header-pill hidden" id="schedHeaderBtn"
+                            title="View scheduled messages">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            <span id="schedHeaderCount">0</span>
+                        </button>
+                        <button type="button" class="icon-btn" id="closeChatXBtn" title="Close chat (Esc)"
+                            aria-label="Close chat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                        </button>
+                    </div>
                 </header>
 
                 <div class="messages-area" id="messagesArea"></div>
 
                 <form class="composer" id="composerForm">
                     <div class="emoji-wrap">
-                        <button type="button" class="icon-btn emoji-btn" id="emojiBtn" title="Emojis" aria-label="Open emoji picker">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-                                <line x1="9" y1="9" x2="9.01" y2="9"/>
-                                <line x1="15" y1="9" x2="15.01" y2="9"/>
+                        <button type="button" class="icon-btn emoji-btn" id="emojiBtn" title="Emojis"
+                            aria-label="Open emoji picker">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                                <line x1="9" y1="9" x2="9.01" y2="9" />
+                                <line x1="15" y1="9" x2="15.01" y2="9" />
                             </svg>
                         </button>
                         <div class="emoji-picker hidden" id="emojiPicker">
@@ -412,13 +634,25 @@
                         </div>
                     </div>
                     <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
+                    <button type="button" class="icon-btn schedule-btn" id="openScheduleBtn" title="Schedule message"
+                        aria-label="Schedule message">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                    </button>
                     <button type="submit" class="send-btn" aria-label="Send message">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="22" y1="2" x2="11" y2="13"/>
-                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
                         </svg>
                     </button>
                 </form>
+                <div class="composer-locked hidden" id="composerLocked">
+                    🔒 Only group admins can send messages in this group.
+                </div>
             </div>
         </main>
 
@@ -426,9 +660,10 @@
         <aside class="contact-info-drawer hidden" id="contactInfoDrawer">
             <header class="settings-header">
                 <button class="icon-btn" id="closeContactInfoBtn" type="button" aria-label="Close contact info">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
                 </button>
                 <h2>Contact Info</h2>
@@ -444,6 +679,10 @@
 
                 <div class="ci-card">
                     <div class="settings-group-label">Details</div>
+                    <div class="ci-row">
+                        <small>Mobile</small>
+                        <strong id="ciMobile">—</strong>
+                    </div>
                     <div class="ci-row">
                         <small>Email</small>
                         <strong id="ciEmail">—</strong>
@@ -477,6 +716,88 @@
                 </div>
             </div>
         </aside>
+
+        <!-- Right Group Info Drawer (Telegram + WhatsApp Style) -->
+        <aside class="contact-info-drawer hidden" id="groupInfoDrawer">
+            <header class="settings-header">
+                <button class="icon-btn" id="closeGroupInfoBtn" type="button" aria-label="Close group info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+                <h2>Group Info</h2>
+            </header>
+
+            <div class="contact-info-scroll">
+                <div class="auth-error hidden" id="giMsg"></div>
+
+                <div class="ci-hero">
+                    <div class="avatar ci-avatar group-avatar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                    </div>
+                    <h3 id="giTitle">Group Name</h3>
+                    <small class="ci-status" id="giMemberCount">0 members</small>
+                    <p style="margin:10px 0 0;font-size:13px;color:var(--text-muted);" id="giDesc">—</p>
+                </div>
+
+                <!-- Invite Code -->
+                <div class="ci-card">
+                    <div class="settings-group-label">Invite Code</div>
+                    <div class="gi-invite-box">
+                        <span class="gi-invite-code" id="giInviteCode">—</span>
+                        <button type="button" class="gi-copy-btn" id="giCopyInviteBtn">Copy</button>
+                    </div>
+                </div>
+
+                <!-- Admin Settings -->
+                <div class="ci-card hidden" id="giAdminSection">
+                    <div class="settings-group-label">Admin Controls</div>
+                    <div class="gi-admin-edit-row">
+                        <input type="text" id="giEditTitle" placeholder="Group name">
+                        <textarea id="giEditDesc" rows="2" placeholder="Group description"></textarea>
+                        <button type="button" class="btn-accent" id="giSaveInfoBtn"
+                            style="padding:8px 12px;font-size:13px;">Save Group Info</button>
+                    </div>
+                    <label class="settings-row toggle-row" style="border-top:1px solid rgba(128,128,128,0.12);">
+                        <span class="s-text">
+                            <strong>Only Admins Send</strong>
+                            <small>Restrict chat to admins only</small>
+                        </span>
+                        <input type="checkbox" class="s-switch" id="giOnlyAdminsToggle">
+                    </label>
+                </div>
+
+                <!-- Members -->
+                <div class="ci-card">
+                    <div class="gi-section-head">
+                        <div class="settings-group-label">Members</div>
+                        <button type="button" class="gi-add-btn hidden" id="giOpenAddMemberBtn">+ Add</button>
+                    </div>
+                    <div id="giMembersList"></div>
+                </div>
+
+                <!-- Stats -->
+                <div class="ci-card">
+                    <div class="ci-row"
+                        style="border-top:none;display:flex;justify-content:space-between;align-items:center;">
+                        <small style="margin:0;">Total Messages</small>
+                        <strong id="giTotalMsgs">0</strong>
+                    </div>
+                </div>
+
+                <div class="ci-actions">
+                    <button type="button" class="btn-danger-solid" id="giLeaveGroupBtn">Leave Group</button>
+                </div>
+            </div>
+        </aside>
     </div>
 
     <!-- ================= EDIT PROFILE MODAL ================= -->
@@ -485,9 +806,10 @@
             <div class="modal-header">
                 <h3>Edit Profile</h3>
                 <button type="button" class="icon-btn" id="closeEditProfileBtn" aria-label="Close">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
                 </button>
             </div>
@@ -512,6 +834,11 @@
                     <input type="text" id="editUsername" required>
                 </div>
                 <div class="field">
+                    <label for="editMobile">Mobile Number</label>
+                    <input type="tel" id="editMobile" placeholder="10-digit mobile number" pattern="[0-9+\-\s]{10,15}"
+                        maxlength="15" required>
+                </div>
+                <div class="field">
                     <label for="editEmail">Email</label>
                     <input type="email" id="editEmail" required>
                 </div>
@@ -527,10 +854,11 @@
     <div class="modal-overlay hidden" id="logoutModal">
         <div class="modal-box modal-confirm">
             <div class="confirm-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <polyline points="16 17 21 12 16 7"/>
-                    <line x1="21" y1="12" x2="9" y2="12"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
             </div>
             <h3>Sign out of Gossify?</h3>
@@ -546,12 +874,13 @@
     <div class="modal-overlay hidden" id="deleteMsgModal">
         <div class="modal-box modal-confirm">
             <div class="confirm-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"/>
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                    <path d="M10 11v6"/>
-                    <path d="M14 11v6"/>
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
                 </svg>
             </div>
             <h3>Delete message?</h3>
@@ -563,7 +892,324 @@
         </div>
     </div>
 
-    <script src="/static/js/gossify.js?v=12"></script>
+    <!-- ================= EDIT MESSAGE MODAL ================= -->
+    <div class="modal-overlay hidden" id="editMsgModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Edit Message</h3>
+                <button type="button" class="icon-btn" id="closeEditMsgBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="auth-error hidden" id="editMsgError"></div>
+            <form id="editMsgForm">
+                <div class="field">
+                    <label for="editMsgInput">Message</label>
+                    <div class="edit-input-row">
+                        <div class="emoji-wrap">
+                            <button type="button" class="icon-btn emoji-btn" id="editEmojiBtn" title="Emojis"
+                                aria-label="Open emoji picker">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                                    <line x1="9" y1="9" x2="9.01" y2="9" />
+                                    <line x1="15" y1="9" x2="15.01" y2="9" />
+                                </svg>
+                            </button>
+                            <div class="emoji-picker edit-emoji-picker hidden" id="editEmojiPicker">
+                                <div class="emoji-tabs" id="editEmojiTabs"></div>
+                                <div class="emoji-grid" id="editEmojiGrid"></div>
+                            </div>
+                        </div>
+                        <input type="text" id="editMsgInput" autocomplete="off" required>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="cancelEditMsgBtn">Cancel</button>
+                    <button type="submit" class="btn-accent" id="saveEditMsgBtn">Save Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= ALLOW CONTACTS PERMISSION MODAL ================= -->
+    <div class="modal-overlay hidden" id="allowContactsModal">
+        <div class="modal-box contacts-modal-box">
+            <!-- Step 1: Permission Prompt -->
+            <div id="allowPermView">
+                <div class="contacts-perm-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </div>
+                <h3>Allow Gossify Contacts?</h3>
+                <p>Sync your contacts to see everyone's name and start chatting in one tap.</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="skipContactsBtn">Not Now</button>
+                    <button type="button" class="btn-accent" id="allowContactsBtn">Allow &amp; Sync</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Syncing Animation -->
+            <div id="allowSyncingView" class="hidden sync-progress-wrap">
+                <div class="sync-spinner"></div>
+                <h3>Syncing Contacts...</h3>
+                <div class="sync-bar">
+                    <div class="sync-bar-fill" id="syncBarFill"></div>
+                </div>
+                <div class="sync-status-text" id="syncStatusText">Please wait...</div>
+            </div>
+
+            <!-- Step 3: Complete -->
+            <div id="allowDoneView" class="hidden">
+                <div class="contacts-perm-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                </div>
+                <h3>Contacts Synced!</h3>
+                <div class="sync-done-badge" id="syncDoneCount">0 contacts synced</div>
+                <p>All synced contact names are now saved and ready to chat.</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-accent" id="viewSyncedAfterBtn">View Contacts</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADD NEW CONTACT MODAL ================= -->
+    <div class="modal-overlay hidden" id="addContactModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>New Contact</h3>
+                <button type="button" class="icon-btn" id="closeAddContactBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="auth-error hidden" id="addContactError"></div>
+            <form id="addContactForm">
+                <div class="field">
+                    <label for="newContactName">Contact Name</label>
+                    <input type="text" id="newContactName" placeholder="e.g. Rahul Sharma" required>
+                </div>
+                <div class="field">
+                    <label for="newContactIdentifier">Mobile Number or Username</label>
+                    <input type="text" id="newContactIdentifier" placeholder="e.g. 9000000002 or sumaiya"
+                        autocomplete="off" required>
+                    <div class="lookup-status hidden" id="contactLookupStatus"></div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="cancelAddContactBtn">Cancel</button>
+                    <button type="submit" class="btn-accent" id="saveAddContactBtn" disabled>Save &amp; Chat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= LEAVE GOSSIFY CONFIRMATION MODAL ================= -->
+    <div class="modal-overlay hidden" id="leaveSiteModal">
+        <div class="modal-box modal-confirm">
+            <div class="confirm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                </svg>
+            </div>
+            <h3>Leave Gossify?</h3>
+            <p>You're still signed in to live chat. Do you really want to go back and leave this page?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" id="stayHereBtn">Stay Here</button>
+                <button type="button" class="btn-danger-solid" id="confirmLeaveBtn">Leave Page</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CREATE GROUP MODAL ================= -->
+    <div class="modal-overlay hidden" id="createGroupModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>New Group</h3>
+                <button type="button" class="icon-btn" id="closeCreateGroupBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="auth-error hidden" id="createGroupError"></div>
+            <form id="createGroupForm">
+                <div class="field">
+                    <label for="groupTitleInput">Group Name</label>
+                    <input type="text" id="groupTitleInput" placeholder="e.g. Friends Squad" required>
+                </div>
+                <div class="field">
+                    <label for="groupDescInput">Description (Optional)</label>
+                    <input type="text" id="groupDescInput" placeholder="What is this group about?">
+                </div>
+                <div class="field">
+                    <label>Add Members</label>
+                    <input type="text" id="groupMemberSearch" class="member-picker-search"
+                        placeholder="Search contacts...">
+                    <div class="member-picker-list" id="groupMemberPickerList"></div>
+                    <div class="picked-count" id="groupPickedCount">0 members selected</div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="cancelCreateGroupBtn">Cancel</button>
+                    <button type="submit" class="btn-accent" id="submitCreateGroupBtn">Create Group</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= JOIN GROUP MODAL ================= -->
+    <div class="modal-overlay hidden" id="joinGroupModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Join Group via Invite Code</h3>
+                <button type="button" class="icon-btn" id="closeJoinGroupBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="auth-error hidden" id="joinGroupError"></div>
+            <form id="joinGroupForm">
+                <div class="field">
+                    <label for="joinInviteCodeInput">Invite Code</label>
+                    <input type="text" id="joinInviteCodeInput" placeholder="Paste group invite code" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="cancelJoinGroupBtn">Cancel</button>
+                    <button type="submit" class="btn-accent">Join Group</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= ADD GROUP MEMBERS MODAL ================= -->
+    <div class="modal-overlay hidden" id="addGroupMembersModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Add Members</h3>
+                <button type="button" class="icon-btn" id="closeAddGroupMembersBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="auth-error hidden" id="addMembersError"></div>
+            <input type="text" id="addMembersSearch" class="member-picker-search"
+                placeholder="Search contacts to add...">
+            <div class="member-picker-list" id="addMembersList"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" id="cancelAddGroupMembersBtn">Cancel</button>
+                <button type="button" class="btn-accent" id="confirmAddMembersBtn">Add Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= SCHEDULE MESSAGE MODAL (3 TABS: New | Pending | Sent) ================= -->
+    <div class="modal-overlay hidden" id="scheduleModal">
+        <div class="modal-box sched-modal-box">
+            <div class="modal-header">
+                <h3>Scheduled Messages</h3>
+                <button type="button" class="icon-btn" id="closeScheduleModalBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="sched-modal-tabs">
+                <button type="button" class="mode-tab active" id="smTabNew">New Schedule</button>
+                <button type="button" class="mode-tab" id="smTabPending">Pending (<span
+                        id="smPendingCount">0</span>)</button>
+                <button type="button" class="mode-tab" id="smTabSent">Sent</button>
+            </div>
+
+            <!-- Tab 1: New Schedule -->
+            <div id="smPanelNew">
+                <div class="auth-error hidden" id="scheduleError"></div>
+                <form id="scheduleForm">
+                    <div class="field">
+                        <label for="scheduleContentInput">Message</label>
+                        <textarea id="scheduleContentInput" placeholder="Write the message to send later..."
+                            required></textarea>
+                    </div>
+                    <div class="field">
+                        <label>Quick Time</label>
+                        <div class="sched-presets">
+                            <button type="button" class="sched-chip" data-preset="1m">In 1 min</button>
+                            <button type="button" class="sched-chip" data-preset="15m">In 15 min</button>
+                            <button type="button" class="sched-chip" data-preset="1h">In 1 hour</button>
+                            <button type="button" class="sched-chip" data-preset="tomorrow">Tomorrow 9 AM</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="scheduleDateTimeInput">Exact Date &amp; Time</label>
+                        <input type="datetime-local" id="scheduleDateTimeInput" required>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-ghost" id="cancelScheduleBtn">Cancel</button>
+                        <button type="submit" class="btn-accent" id="submitScheduleBtn">Schedule Message</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tab 2 & 3: Pending / Sent View -->
+            <div id="smPanelList" class="hidden">
+                <div class="sched-list" id="smListContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PENDING SCHEDULED MESSAGES MODAL ================= -->
+    <div class="modal-overlay hidden" id="scheduledListModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="scheduledListTitle">Scheduled Messages</h3>
+                <button type="button" class="icon-btn" id="closeScheduledListBtn" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="sched-filter-tabs">
+                <button type="button" class="mode-tab active" id="schedTabPending">Pending</button>
+                <button type="button" class="mode-tab" id="schedTabSent">Sent History</button>
+            </div>
+            <div class="sched-list" id="scheduledListContainer"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/gossify.js?v=30"></script>
+    <script src="/static/js/contacts.js?v=7"></script>
+    <script src="/static/js/groups.js?v=1"></script>
+    <script src="/static/js/scheduled.js?v=3"></script>
 </body>
 
 </html>

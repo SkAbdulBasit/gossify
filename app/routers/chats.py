@@ -1,9 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from app.auth import get_current_user
 from app.db import get_db
 from app.ws_manager import manager
 
 router = APIRouter(prefix="/api", tags=["Chats"])
+
+
+class EditMessageRequest(BaseModel):
+    content: str
+
+
+class DraftRequest(BaseModel):
+    content: str
 
 
 def _ensure_member(cur, conversation_id: int, user_id: int) -> None:
@@ -20,16 +29,22 @@ def _ensure_member(cur, conversation_id: int, user_id: int) -> None:
 
 @router.get("/users")
 def list_users(current_user: dict = Depends(get_current_user)):
+    uid = current_user["id"]
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, username, email, full_name, avatar_url, last_seen
-                FROM users
-                WHERE id <> %s
-                ORDER BY full_name ASC
+                SELECT u.id, u.username, u.email, u.mobile_no,
+                       COALESCE(uc.display_name, u.full_name) AS full_name,
+                       u.full_name AS account_name,
+                       u.avatar_url, u.last_seen
+                FROM users u
+                LEFT JOIN user_contacts uc
+                    ON uc.owner_id = %s AND uc.contact_user_id = u.id
+                WHERE u.id <> %s
+                ORDER BY LOWER(COALESCE(uc.display_name, u.full_name)) ASC
                 """,
-                (current_user["id"],),
+                (uid, uid),
             )
             users = cur.fetchall()
 
@@ -44,7 +59,7 @@ def get_user_profile(target_user_id: int, current_user: dict = Depends(get_curre
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, username, email, full_name, avatar_url, last_seen, created_at
+                SELECT id, username, email, mobile_no, full_name, avatar_url, last_seen, created_at
                 FROM users
                 WHERE id = %s
                 """,
@@ -84,13 +99,19 @@ def list_conversations(current_user: dict = Depends(get_current_user)):
                     c.id,
                     c.type,
                     c.title,
+                    c.description,
+                    c.invite_code,
+                    c.only_admins_send,
+                    me.role AS my_role,
+                    (SELECT COUNT(*) FROM conversation_members cmc WHERE cmc.conversation_id = c.id) AS member_count,
                     peer.id AS peer_id,
                     peer.username AS peer_username,
-                    peer.full_name AS peer_name,
+                    COALESCE(puc.display_name, peer.full_name) AS peer_name,
                     peer.last_seen AS peer_last_seen,
                     lm.content AS last_message,
                     lm.sender_id AS last_sender_id,
                     lm.created_at AS last_message_at,
+                    COALESCE(d.content, '') AS draft_content,
                     (
                         SELECT COUNT(*)
                         FROM messages umsg
@@ -101,10 +122,14 @@ def list_conversations(current_user: dict = Depends(get_current_user)):
                 FROM conversations c
                 JOIN conversation_members me
                     ON me.conversation_id = c.id AND me.user_id = %s
+                LEFT JOIN message_drafts d
+                    ON d.conversation_id = c.id AND d.user_id = %s
                 LEFT JOIN conversation_members pm
                     ON pm.conversation_id = c.id AND pm.user_id <> %s AND c.type = 'direct'
                 LEFT JOIN users peer
                     ON peer.id = pm.user_id
+                LEFT JOIN user_contacts puc
+                    ON puc.owner_id = %s AND puc.contact_user_id = peer.id
                 LEFT JOIN LATERAL (
                     SELECT content, sender_id, created_at
                     FROM messages m
@@ -114,7 +139,7 @@ def list_conversations(current_user: dict = Depends(get_current_user)):
                 ) lm ON TRUE
                 ORDER BY COALESCE(lm.created_at, c.created_at) DESC
                 """,
-                (uid, uid, uid),
+                (uid, uid, uid, uid, uid),
             )
             rows = cur.fetchall()
 
@@ -174,14 +199,41 @@ def get_or_create_direct(target_user_id: int, current_user: dict = Depends(get_c
 
 
 @router.get("/conversations/{conversation_id}/messages")
-def get_messages(conversation_id: int, current_user: dict = Depends(get_current_user)):
+async def get_messages(conversation_id: int, current_user: dict = Depends(get_current_user)):
+    uid = current_user["id"]
     with get_db() as conn:
         with conn.cursor() as cur:
-            _ensure_member(cur, conversation_id, current_user["id"])
+            _ensure_member(cur, conversation_id, uid)
+
+            # Peer read progress (to show real read vs delivered ticks on own sent messages)
+            cur.execute(
+                """
+                SELECT user_id, last_read_message_id
+                FROM conversation_members
+                WHERE conversation_id = %s
+                """,
+                (conversation_id,),
+            )
+            members = cur.fetchall()
+            other_member_ids = [m["user_id"] for m in members if m["user_id"] != uid]
+            peer_read_ids = [m["last_read_message_id"] for m in members if m["user_id"] != uid]
+            peer_last_read = max(peer_read_ids) if peer_read_ids else 0
+
+            # Also mark incoming messages delivered now that user opened the chat
+            cur.execute(
+                """
+                UPDATE messages
+                SET delivered_at = CURRENT_TIMESTAMP
+                WHERE conversation_id = %s AND sender_id <> %s AND delivered_at IS NULL
+                """,
+                (conversation_id, uid),
+            )
+
             cur.execute(
                 """
                 SELECT m.id, m.conversation_id, m.sender_id, u.username AS sender_username,
-                       u.full_name AS sender_name, m.content, m.message_type, m.created_at
+                       u.full_name AS sender_name, m.content, m.message_type,
+                       m.created_at, m.edited_at, m.delivered_at
                 FROM messages m
                 JOIN users u ON u.id = m.sender_id
                 WHERE m.conversation_id = %s
@@ -191,6 +243,11 @@ def get_messages(conversation_id: int, current_user: dict = Depends(get_current_
                 (conversation_id,),
             )
             messages = cur.fetchall()
+
+            for m in messages:
+                m["is_read"] = bool(m["sender_id"] == uid and m["id"] <= peer_last_read)
+
+            new_last_read = None
             if messages:
                 max_id = messages[-1]["id"]
                 cur.execute(
@@ -198,18 +255,47 @@ def get_messages(conversation_id: int, current_user: dict = Depends(get_current_
                     UPDATE conversation_members
                     SET last_read_message_id = GREATEST(last_read_message_id, %s)
                     WHERE conversation_id = %s AND user_id = %s
+                    RETURNING last_read_message_id
                     """,
-                    (max_id, conversation_id, current_user["id"]),
+                    (max_id, conversation_id, uid),
                 )
+                row = cur.fetchone()
+                new_last_read = row["last_read_message_id"] if row else max_id
         conn.commit()
+
+    if new_last_read is not None:
+        for mid in other_member_ids:
+            await manager.send_to_user(
+                mid,
+                {
+                    "type": "messages_read",
+                    "conversation_id": conversation_id,
+                    "last_read_message_id": new_last_read,
+                },
+            )
     return messages
 
 
 @router.post("/conversations/{conversation_id}/read")
-def mark_conversation_read(conversation_id: int, current_user: dict = Depends(get_current_user)):
+async def mark_conversation_read(conversation_id: int, current_user: dict = Depends(get_current_user)):
+    uid = current_user["id"]
     with get_db() as conn:
         with conn.cursor() as cur:
-            _ensure_member(cur, conversation_id, current_user["id"])
+            _ensure_member(cur, conversation_id, uid)
+            cur.execute(
+                "SELECT user_id FROM conversation_members WHERE conversation_id = %s AND user_id <> %s",
+                (conversation_id, uid),
+            )
+            other_member_ids = [r["user_id"] for r in cur.fetchall()]
+
+            cur.execute(
+                """
+                UPDATE messages
+                SET delivered_at = CURRENT_TIMESTAMP
+                WHERE conversation_id = %s AND sender_id <> %s AND delivered_at IS NULL
+                """,
+                (conversation_id, uid),
+            )
             cur.execute(
                 """
                 UPDATE conversation_members cm
@@ -220,11 +306,22 @@ def mark_conversation_read(conversation_id: int, current_user: dict = Depends(ge
                 WHERE cm.conversation_id = %s AND cm.user_id = %s
                 RETURNING last_read_message_id
                 """,
-                (conversation_id, conversation_id, current_user["id"]),
+                (conversation_id, conversation_id, uid),
             )
             row = cur.fetchone()
         conn.commit()
-    return {"status": "ok", "last_read_message_id": row["last_read_message_id"] if row else 0}
+
+    last_read = row["last_read_message_id"] if row else 0
+    for mid in other_member_ids:
+        await manager.send_to_user(
+            mid,
+            {
+                "type": "messages_read",
+                "conversation_id": conversation_id,
+                "last_read_message_id": last_read,
+            },
+        )
+    return {"status": "ok", "last_read_message_id": last_read}
 
 
 @router.delete("/messages/{message_id}")
@@ -263,3 +360,92 @@ async def delete_message(message_id: int, current_user: dict = Depends(get_curre
         await manager.send_to_user(mid, payload)
 
     return {"status": "ok", "deleted_id": message_id}
+
+
+@router.put("/messages/{message_id}")
+async def edit_message(
+    message_id: int,
+    body: EditMessageRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    new_content = body.content.strip()
+    if not new_content:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, conversation_id, sender_id FROM messages WHERE id = %s",
+                (message_id,),
+            )
+            msg = cur.fetchone()
+            if not msg:
+                raise HTTPException(status_code=404, detail="Message not found.")
+            if msg["sender_id"] != current_user["id"]:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="You can only edit your own messages.",
+                )
+
+            conv_id = msg["conversation_id"]
+            cur.execute(
+                "SELECT user_id FROM conversation_members WHERE conversation_id = %s",
+                (conv_id,),
+            )
+            member_ids = [r["user_id"] for r in cur.fetchall()]
+
+            cur.execute(
+                """
+                UPDATE messages
+                SET content = %s, edited_at = CURRENT_TIMESTAMP
+                WHERE id = %s
+                RETURNING id, conversation_id, content, edited_at
+                """,
+                (new_content, message_id),
+            )
+            updated = cur.fetchone()
+        conn.commit()
+
+    payload = {
+        "type": "message_edited",
+        "message_id": updated["id"],
+        "conversation_id": updated["conversation_id"],
+        "content": updated["content"],
+        "edited_at": updated["edited_at"].isoformat(),
+    }
+    for mid in member_ids:
+        await manager.send_to_user(mid, payload)
+
+    return payload
+
+
+@router.put("/conversations/{conversation_id}/draft")
+def save_draft(
+    conversation_id: int,
+    body: DraftRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    uid = current_user["id"]
+    text = body.content or ""
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            _ensure_member(cur, conversation_id, uid)
+            if text.strip():
+                cur.execute(
+                    """
+                    INSERT INTO message_drafts (conversation_id, user_id, content, updated_at)
+                    VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (conversation_id, user_id)
+                    DO UPDATE SET content = EXCLUDED.content, updated_at = CURRENT_TIMESTAMP
+                    """,
+                    (conversation_id, uid, text),
+                )
+            else:
+                cur.execute(
+                    "DELETE FROM message_drafts WHERE conversation_id = %s AND user_id = %s",
+                    (conversation_id, uid),
+                )
+        conn.commit()
+
+    return {"status": "ok", "conversation_id": conversation_id, "draft_content": text if text.strip() else ""}

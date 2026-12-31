@@ -40,7 +40,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, username, email, full_name, avatar_url, last_seen FROM users WHERE id = %s",
+                "SELECT id, username, email, mobile_no, full_name, avatar_url, last_seen FROM users WHERE id = %s",
                 (user_id,),
             )
             user = cur.fetchone()
