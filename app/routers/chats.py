@@ -233,6 +233,7 @@ async def get_messages(conversation_id: int, current_user: dict = Depends(get_cu
                 """
                 SELECT m.id, m.conversation_id, m.sender_id, u.username AS sender_username,
                        u.full_name AS sender_name, m.content, m.message_type,
+                       m.media_url, m.file_name, m.file_size,
                        m.created_at, m.edited_at, m.delivered_at
                 FROM messages m
                 JOIN users u ON u.id = m.sender_id

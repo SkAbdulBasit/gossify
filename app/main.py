@@ -11,6 +11,7 @@ from app.routers.chats import router as chats_router
 from app.routers.contacts import router as contacts_router
 from app.routers.groups import router as groups_router
 from app.routers.scheduled import router as scheduled_router, scheduler_loop
+from app.routers.media import router as media_router
 from app.ws_manager import manager
 
 
@@ -40,6 +41,7 @@ app.include_router(chats_router)
 app.include_router(contacts_router)
 app.include_router(groups_router)
 app.include_router(scheduled_router)
+app.include_router(media_router)
 
 
 @app.get("/")

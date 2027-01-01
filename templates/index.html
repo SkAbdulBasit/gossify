@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/static/css/contacts.css?v=5">
     <link rel="stylesheet" href="/static/css/groups.css?v=1">
     <link rel="stylesheet" href="/static/css/scheduled.css?v=3">
+    <link rel="stylesheet" href="/static/css/media.css?v=1">
     <script>
         try {
             if (sessionStorage.getItem("gossify_token") && sessionStorage.getItem("gossify_user")) {
@@ -632,6 +633,16 @@
                             <div class="emoji-tabs" id="emojiTabs"></div>
                             <div class="emoji-grid" id="emojiGrid"></div>
                         </div>
+                        <div class="attach-wrap">
+                            <button type="button" class="icon-btn attach-btn" id="attachBtn" title="Attach">📎</button>
+                            <div class="attach-menu hidden" id="attachMenu">
+                                <button type="button" class="dropdown-item" id="pickPhotoBtn">🖼️ Photo
+                                    (Normal)</button>
+                                <button type="button" class="dropdown-item" id="pickDocBtn">📄 Document</button>
+                            </div>
+                            <input type="file" id="photoFileInput" accept="image/*" hidden>
+                            <input type="file" id="docFileInput" hidden>
+                        </div>
                     </div>
                     <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
                     <button type="button" class="icon-btn schedule-btn" id="openScheduleBtn" title="Schedule message"
@@ -1206,10 +1217,14 @@
         </div>
     </div>
 
-    <script src="/static/js/gossify.js?v=30"></script>
+    <script src="/static/js/gossify.js?v=31"></script>
     <script src="/static/js/contacts.js?v=7"></script>
     <script src="/static/js/groups.js?v=1"></script>
     <script src="/static/js/scheduled.js?v=3"></script>
+    <div class="media-lightbox hidden" id="mediaLightbox">
+        <img id="lightboxImg" src="" alt="Preview">
+    </div>
+    <script src="/static/js/media.js?v=1"></script>
 </body>
 
 </html>

@@ -1540,7 +1540,7 @@ function appendMessage(msg) {
     const editedHtml = msg.edited_at ? `<span class="msg-edited-tag">edited</span>` : "";
     bubble.innerHTML = `
         ${senderLabel}
-        <span class="msg-text">${escapeHtml(msg.content)}</span>
+        ${window.GossifyMedia ? window.GossifyMedia.renderBubbleContent(msg, escapeHtml) : `<span class="msg-text">${escapeHtml(msg.content)}</span>`}
         <span class="msg-meta">${editedHtml}${formatTime(msg.created_at)}${renderTickHtml(msg)}</span>
     `;
     row.appendChild(bubble);
