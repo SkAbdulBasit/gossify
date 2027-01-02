@@ -657,6 +657,7 @@ function closeActiveChat() {
     composerLocked.classList.add("hidden");
     chatActive.classList.add("hidden");
     chatEmpty.classList.remove("hidden");
+    chatApp.classList.remove("chat-open");
     messageInput.value = "";
     if (!suppressHashUpdate && location.hash !== "#chats") {
         history.replaceState({ gossifyRoute: "chats" }, "", "#chats");
@@ -943,8 +944,7 @@ changePasswordForm.addEventListener("submit", async (e) => {
 // Edit Profile Modal
 function syncUserUI() {
     if (!currentUser) return;
-    meAvatar.textContent = initial(currentUser.full_name);
-    meName.textContent = currentUser.full_name;
+    meName.textContent = "Gossify";
     settingsAvatar.textContent = initial(currentUser.full_name);
     settingsFullName.textContent = currentUser.full_name;
     settingsUsername.textContent = `@${currentUser.username}`;
@@ -1219,6 +1219,25 @@ async function loadSidebarData() {
 
 contactSearch.addEventListener("input", renderSidebar);
 
+const chatFilterTabs = document.getElementById("chatFilterTabs");
+const unreadTabCount = document.getElementById("unreadTabCount");
+const groupsTabCount = document.getElementById("groupsTabCount");
+let activeSidebarTab = "all"; // "all" | "unread" | "groups"
+
+if (chatFilterTabs) {
+    chatFilterTabs.querySelectorAll(".chat-filter-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            activeSidebarTab = btn.dataset.filter || "all";
+            chatFilterTabs.querySelectorAll(".chat-filter-tab").forEach((b) => {
+                const isActive = b === btn;
+                b.classList.toggle("active", isActive);
+                b.setAttribute("aria-selected", isActive ? "true" : "false");
+            });
+            renderSidebar();
+        });
+    });
+}
+
 const BASE_TITLE = "Gossify — Real-Time Chat";
 
 function updatePageTitle() {
@@ -1231,20 +1250,43 @@ function renderSidebar() {
     const q = contactSearch.value.trim().toLowerCase();
     const convByPeer = new Map();
     const groupConvs = [];
+    let unreadChatsCount = 0;
     conversations.forEach((c) => {
+        if (Number(c.unread_count || 0) > 0) unreadChatsCount += 1;
         if (c.type === "group") groupConvs.push(c);
         else if (c.peer_id) convByPeer.set(c.peer_id, c);
     });
 
-    const filteredGroups = groupConvs.filter((g) =>
+    if (unreadTabCount) {
+        unreadTabCount.textContent = unreadChatsCount > 99 ? "99+" : String(unreadChatsCount);
+        unreadTabCount.classList.toggle("hidden", unreadChatsCount === 0);
+    }
+    if (groupsTabCount) {
+        groupsTabCount.textContent = groupConvs.length > 99 ? "99+" : String(groupConvs.length);
+        groupsTabCount.classList.toggle("hidden", groupConvs.length === 0);
+    }
+
+    const searchGroups = groupConvs.filter((g) =>
         (g.title || "").toLowerCase().includes(q)
     );
 
-    const filtered = allUsers.filter(
+    const searchUsers = allUsers.filter(
         (u) =>
             u.full_name.toLowerCase().includes(q) ||
             u.username.toLowerCase().includes(q)
     );
+
+    let filteredGroups = searchGroups;
+    let filtered = searchUsers;
+    if (activeSidebarTab === "unread") {
+        filteredGroups = searchGroups.filter((g) => Number(g.unread_count || 0) > 0);
+        filtered = searchUsers.filter((u) => {
+            const c = convByPeer.get(u.id);
+            return c && Number(c.unread_count || 0) > 0;
+        });
+    } else if (activeSidebarTab === "groups") {
+        filtered = [];
+    }
 
     let html = "";
 
@@ -1285,7 +1327,12 @@ function renderSidebar() {
     }
 
     if (!filtered.length && !filteredGroups.length) {
-        contactList.innerHTML = `<div class="contact-section">No chats found</div>`;
+        const emptyMsg = activeSidebarTab === "unread"
+            ? "No unread messages"
+            : activeSidebarTab === "groups"
+                ? "No groups yet"
+                : "No chats found";
+        contactList.innerHTML = `<div class="contact-section">${emptyMsg}</div>`;
         return;
     }
 
@@ -1380,6 +1427,7 @@ async function openGroupChat(groupId) {
     contactInfoDrawer.classList.add("hidden");
     chatEmpty.classList.add("hidden");
     chatActive.classList.remove("hidden");
+    chatApp.classList.add("chat-open");
     peerAvatar.innerHTML = `<svg style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
     peerAvatar.classList.add("group-avatar");
     peerName.textContent = g.title;
@@ -1402,7 +1450,7 @@ async function openGroupChat(groupId) {
     if (window.GossifyGroups && window.GossifyGroups.isInfoOpen()) {
         window.GossifyGroups.openInfo(g.id);
     }
-    if (!composerForm.classList.contains("hidden")) {
+    if (!composerForm.classList.contains("hidden") && window.innerWidth > 780) {
         messageInput.focus();
     }
 }
@@ -1432,6 +1480,7 @@ async function openChatWith(user) {
 
     chatEmpty.classList.add("hidden");
     chatActive.classList.remove("hidden");
+    chatApp.classList.add("chat-open");
     peerAvatar.innerHTML = `${escapeHtml(initial(user.full_name))}${prefs.showOnline && onlineUserIds.has(user.id) ? '<span class="online-dot"></span>' : ""}`;
     peerName.textContent = user.full_name;
     updatePeerStatus();
@@ -1451,10 +1500,12 @@ async function openChatWith(user) {
     if (!contactInfoDrawer.classList.contains("hidden")) {
         openContactInfo();
     }
-    messageInput.focus();
-    if (savedDraft) {
-        const len = messageInput.value.length;
-        messageInput.setSelectionRange(len, len);
+    if (window.innerWidth > 780) {
+        messageInput.focus();
+        if (savedDraft) {
+            const len = messageInput.value.length;
+            messageInput.setSelectionRange(len, len);
+        }
     }
 }
 
@@ -1559,11 +1610,11 @@ function connectWebSocket() {
     socket = new WebSocket(url);
 
     socket.onopen = () => {
-        wsState.textContent = "Connected • Live";
+        if (wsState) wsState.textContent = "Connected • Live";
     };
 
     socket.onclose = () => {
-        wsState.textContent = "Reconnecting...";
+        if (wsState) wsState.textContent = "Reconnecting...";
         if (token) setTimeout(connectWebSocket, 2000);
     };
 

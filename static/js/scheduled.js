@@ -99,7 +99,13 @@
     }
 
     function renderItemsInto(container, items, statusFilter, showChatTag, onAfterAction) {
-        const filtered = items.filter((item) => item.status === statusFilter);
+        const filtered = items
+            .filter((item) => item.status === statusFilter)
+            .sort((a, b) => {
+                const diff = new Date(b.scheduled_for).getTime() - new Date(a.scheduled_for).getTime();
+                return diff || (Number(b.id) - Number(a.id));
+            })
+            .slice(0, 5);
         if (!filtered.length) {
             container.innerHTML = `<div class="sched-empty">${
                 statusFilter === "pending"
